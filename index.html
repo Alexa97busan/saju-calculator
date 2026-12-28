@@ -292,6 +292,13 @@ html:root:root .splash{position:fixed;inset:0;z-index:100;display:flex;align-ite
 @keyframes splash-out{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){html:root:root .splash{animation:splash-out .01s linear 1s forwards!important}}
 .sr{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calhead b{font-size:1.15rem}
+.calhead button{width:44px;height:44px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font-size:1.4rem;cursor:pointer;transition:transform .1s}
+.calhead button:active{transform:scale(.94)}
+html:root:root #bigcal .cd[aria-pressed=true]{border:3px solid var(--ink)}
+#bigcal .cd.today b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+#bigcal{margin-bottom:14px}
 </style>
 </head>
 <body>
@@ -925,7 +932,7 @@ function calc(){
   out.innerHTML=
    '<section class="rise" style="--i:0"><h2>사주표</h2>'+nameHtml+chartHtml+'<p class="fine">왼쪽부터 태어난 시·날·달·해입니다. 날 자리의 윗글자가 나입니다.</p></section>'
   +'<section class="rise" style="--i:1"><h2>자식운</h2>'+kid+'</section>'
-  +'<section class="rise" style="--i:1" id="datesec"><h2>날짜 골라 보기</h2><div class="pick"><button type="button" id="pd" aria-label="하루 전">‹</button><input type="date" id="pick" aria-label="보고 싶은 날짜" min="1902-01-01" max="2099-12-31"><button type="button" id="nd" aria-label="하루 뒤">›</button></div><button type="button" class="today-btn" id="td">오늘로</button><div id="dres" aria-live="polite"></div>'
+  +'<section class="rise" style="--i:1" id="datesec"><h2>날짜 골라 보기</h2><div id="bigcal"></div><div class="pick"><button type="button" id="pd" aria-label="하루 전">‹</button><input type="date" id="pick" aria-label="보고 싶은 날짜" min="1902-01-01" max="2099-12-31"><button type="button" id="nd" aria-label="하루 뒤">›</button></div><button type="button" class="today-btn" id="td">오늘로</button><div id="dres" aria-live="polite"></div>'
   +'<h3>이 날짜 기록</h3><div class="marks" role="group" aria-label="풀이가 맞았는지"><button type="button" class="mk" data-v="맞음">맞음</button><button type="button" class="mk" data-v="보통">보통</button><button type="button" class="mk" data-v="틀림">틀림</button></div><p class="fine" id="mkhint"></p>'
   +'<label class="f">메모<input type="text" id="memo" maxlength="100" placeholder="실제로 있었던 일 한 줄"></label><label class="f">일정<input type="text" id="plan" maxlength="60" placeholder="예: 필기시험, 면접"></label><p class="fine" id="saved" aria-live="polite"></p></section>'
   +'<section class="rise" style="--i:1"><h2>로또 사는 날 (재미로 보기)</h2><div id="lotto" aria-live="polite"></div><p class="fine">당첨 확률은 언제 사든 같습니다(1등 8,145,060분의 1). 매주 쓸 금액을 정해 두고, 안 맞았다고 늘리지 마세요. 토요일 판매는 오후 8시까지이며 판매점마다 다를 수 있습니다.</p></section>'
@@ -985,6 +992,16 @@ function calc(){
     $('mdetail').innerHTML='<p><b>'+Y+'년 '+mm+'월 '+gk(mg[0])+zk(mg[1])+'월</b></p><p class="fine">이 달의 점수 (날마다 점수의 평균)</p>'+scoreHtml(monthScore(Y,mm))+calHtml(Y,mm)
       +'<p>하늘 글자 '+gk(mg[0])+' ('+PLAIN[ds.a]+'): '+GRPM[ds.ag]+'.</p><p>땅 글자 '+zk(mg[1])+' ('+PLAIN[ds.b]+'): '+GRPM[ds.bg]+'.</p><p>'+tagsHtml(ds.tags)+'</p>'+quad(ds)+lifeHtml(ds);
     $('mdetail').querySelectorAll('.cd').forEach(function(b){b.onclick=function(){go(new Date(Y,mm-1,+b.getAttribute('data-j')));openSec('날짜 골라')}});
+  }
+  function showCal(){
+    var Y=SEL.getFullYear(),m=SEL.getMonth()+1,today=new Date();
+    $('bigcal').innerHTML='<div class="calhead"><button type="button" data-n="-1" aria-label="이전 달">‹</button><b aria-live="polite">'+Y+'년 '+m+'월</b><button type="button" data-n="1" aria-label="다음 달">›</button></div>'
+      +calHtml(Y,m).replace('<h3>날마다 점수</h3>','')+'<p class="fine">숫자는 날짜와 그날 점수입니다. 빨강은 조심, 노랑은 보통, 초록·파랑은 좋은 날입니다. 날짜를 누르면 아래에 설명이 나옵니다.</p>';
+    if(Y===today.getFullYear()&&m===today.getMonth()+1){var t=$('bigcal').querySelector('.cd[data-j="'+today.getDate()+'"]');if(t)t.classList.add('today')}
+    $('bigcal').querySelectorAll('.cd').forEach(function(b){b.onclick=function(){go(new Date(Y,m-1,+b.getAttribute('data-j')))}});
+    $('bigcal').querySelectorAll('.calhead button').forEach(function(b){b.onclick=function(){
+      var t=new Date(Y,m-1+Number(b.getAttribute('data-n')),1),last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();
+      go(new Date(t.getFullYear(),t.getMonth(),Math.min(SEL.getDate(),last)))}});
   }
   var weekOff=0,WD=['월','화','수','목','금','토','일'];
   function showWeek(){
@@ -1224,7 +1241,7 @@ function calc(){
     SEL=new Date(d.getFullYear(),d.getMonth(),d.getDate());
     $('pick').value=ymd(SEL);
     var c=cellOf(SEL);
-    showDate();showRecord();showLotto();showYear(c[0]);showMonth(c[0],c[1]);showWeek();showApply();
+    showDate();showRecord();showLotto();showYear(c[0]);showMonth(c[0],c[1]);showWeek();showApply();showCal();
   }
   function shift(n){go(new Date(SEL.getFullYear(),SEL.getMonth(),SEL.getDate()+n))}
   function showApply(){
